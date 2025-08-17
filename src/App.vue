@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from "vue";
 import type Ingredient from "./types/Ingredient.ts";
+import IngredientListEntry from "./components/IngredientListEntry.vue";
+import SelectedIngredient from "./components/SelectedIngredient.vue";
 
 let date: Date;
 let timeString = ref('');
+const chosenIngredients = ref<Ingredient[]>([]);
 
 const ingredients = ref<Ingredient[]>([]);
 
@@ -24,6 +27,10 @@ async function getDate(): Promise<Date> {
 function updateTime(date: Date) {
   date.setTime(date.getTime() + 1000)
   timeString.value = date.toLocaleDateString() + ' - ' + date.toLocaleTimeString();
+}
+
+function addIngredient(ingredient: Ingredient) {
+  chosenIngredients.value.push(ingredient);
 }
 
 onMounted(async () => {
@@ -56,17 +63,34 @@ onMounted(() => window.addEventListener('resize', () => {
     <h1>{{ timeString }}</h1>
   </header>
   <main>
-    <div class="ingredients-container">
-      <article v-if="ingredients" v-for="(item, index) in ingredients" :key="item.id" :class="{'even': index % 2 == 0}">
-        <p class="ingredient-name">{{ index + 1 }}. {{ item.name }}</p>
-        <p class="ingredient-data">{{ smallScreen == true ? 'cals' : 'calories' }}:
-          {{ String(item.calories.toString()).padEnd(3, ' ') }} </p>
-        <p class="ingredient-data">{{ smallScreen == true ? 'prot' : 'protein' }}:
-          {{ String(item.protein.toString()).padEnd(3, ' ') }} </p>
-        <p class="ingredient-data">carbs: {{ String(item.carbs.toString()).padEnd(3, ' ') }} </p>
-        <p class="ingredient-data">fat: {{ String(item.fat.toString()).padEnd(3, ' ') }}</p>
-      </article>
+    <section class="ingredients-container">
+
+      <IngredientListEntry
+          v-for="(item, index) in ingredients.filter(i => !chosenIngredients.includes(i))"
+          :key="item.id"
+          v-if="ingredients"
+          @click="addIngredient(item)"
+          :ingredient="item" :index="index" :small="smallScreen"/>
+    </section>
+    <div class="lower-section">
+      <section class="selected-ingredients">
+        <div class="selection-header">
+          <h4>Selected Ingredients</h4>
+          <Selected-Ingredient v-for="(ingredient, index) in chosenIngredients"
+                               :ingredient="ingredient"
+                               :grams="100"
+                               :even="index % 2 == 0"/>
+        </div>
+      </section>
+      <section class="daily-consumption">
+        <div class="consumption-header">
+          <h4>Today's Intake</h4>
+        </div>
+      </section>
     </div>
+    <section>
+
+    </section>
   </main>
   <footer>
 
@@ -74,28 +98,6 @@ onMounted(() => window.addEventListener('resize', () => {
 </template>
 
 <style scoped>
-article {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  padding: 0 6px;
-}
-
-article p {
-  font-family: monospace;
-  white-space: pre;
-  justify-content: left;
-}
-
-article:hover {
-  cursor: pointer;
-  background-color: #b9cde1;
-
-  p {
-    color: black;
-  }
-}
-
 header {
   display: flex;
   justify-content: center;
@@ -108,50 +110,55 @@ header {
   width: 100vw;
 }
 
-div {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
+h4 {
+  margin: 0;
+  padding: 0;
+}
+
+.selection-header {
+  background: #739bbb;
+}
+
+.consumption-header {
   background: #586f85;
 }
 
-.even {
-  background: #8aadc4;
-}
-
-p {
-  height: 24px;
-  margin: 0;
-  text-overflow: inherit;
+.lower-section {
+  display: flex;
+  flex-direction: row;
+  width: calc(100vw - 10px);
+  max-width: 960px;
+  height: 24rem;
+  margin: 0 auto;
+  border-radius: 0.5rem;
   overflow: hidden;
-  font-size: 11px;
-  align-items: center;
-
-  @media (min-width: 580px) {
-    font-size: 13px;
-  }
 }
 
-.ingredient-name {
-  display: flex;
-  justify-content: left;
-  width: 120px;
-
-  @media (min-width: 580px) {
-    width: 260px;
-
-  }
+.selected-ingredients {
+  width: calc(100% * (3 / 8));
+  min-width: 250px;
+  height: 100%;
+  background: red;
 }
 
-.ingredient-data {
-  display: flex;
+.daily-consumption {
+  width: calc(100% * (5 / 8));
+  height: 100%;
+  background: green;
 }
 
 .ingredients-container {
+  display: flex;
+  flex-direction: column;
+  background: #586f85;
   overflow-y: auto;
-  max-height: 120px;
-  max-width: 960px;
+  height: 150px;
+  width: calc(100% - 10px);
   margin: 1rem auto;
   border-radius: 0.5rem;
+
+  @media (min-width: 970px) {
+    max-width: 960px;
+  }
 }
 </style>
